@@ -17,6 +17,7 @@ func toFrame(p *pagePhysics, g *pageGraphics, at time.Time) Frame {
 		Lap:      int(g.CompletedLaps) + 1,
 		LapTime:  time.Duration(g.ICurrentTime) * time.Millisecond,
 		Invalid:  g.IsValidLap == 0,
+		Position: playerPosition(g),
 
 		Fuel:      float64(p.Fuel),
 		BrakeBias: float64(p.BrakeBias),
@@ -36,6 +37,16 @@ func toFrame(p *pagePhysics, g *pageGraphics, at time.Time) Frame {
 		SlipAngle:        toWheels(p.SlipAngle),
 		SuspensionTravel: toWheels(p.SuspensionTravel),
 	}
+}
+
+func playerPosition(g *pageGraphics) Point {
+	for i, id := range g.CarID {
+		if i < int(g.ActiveCars) && id == g.PlayerCarID {
+			c := g.CarCordinates[i]
+			return Point{X: float64(c[0]), Y: float64(c[1]), Z: float64(c[2])}
+		}
+	}
+	return Point{}
 }
 
 func toWheels(v [4]float32) Wheels {

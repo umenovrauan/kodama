@@ -3,18 +3,74 @@
     "id": "monza",
     "name": "Autodromo Nazionale Monza",
     "length_m": 5793,
+    "reference_lap_s": {"mclaren_720s_gt3_evo": 105.662},
     "corners": [
-      {"number": "1", "name": "Variante del Rettifilo (1st part)", "direction": "right"},
-      {"number": "2", "name": "Variante del Rettifilo (2nd part)", "direction": "left"},
-      {"number": "3", "name": "Curva Grande", "direction": "right"},
-      {"number": "4", "name": "Variante della Roggia (1st part)", "direction": "left"},
-      {"number": "5", "name": "Variante della Roggia (2nd part)", "direction": "right"},
-      {"number": "6", "name": "Lesmo 1", "direction": "right"},
-      {"number": "7", "name": "Lesmo 2", "direction": "right"},
-      {"number": "8", "name": "Variante Ascari (1st part)", "direction": "left"},
-      {"number": "9", "name": "Variante Ascari (2nd part)", "direction": "right"},
-      {"number": "10", "name": "Variante Ascari (3rd part)", "direction": "left"},
-      {"number": "11", "name": "Curva Parabolica", "direction": "right"}
+      {
+        "number": "1", "name": "Variante del Rettifilo (1st part)", "direction": "right",
+        "reference": {
+          "mclaren_720s_gt3_evo": {"start_m": 0, "start_s": 0, "brake_m": 763, "brake_kmh": 277, "apex_m": 936, "min_kmh": 69}
+        }
+      },
+      {
+        "number": "2", "name": "Variante del Rettifilo (2nd part)", "direction": "left",
+        "reference": {
+          "mclaren_720s_gt3_evo": {"start_m": 956, "start_s": 15.345, "apex_m": 972, "min_kmh": 65, "throttle_m": 986}
+        }
+      },
+      {
+        "number": "3", "name": "Curva Grande", "direction": "right",
+        "reference": {
+          "mclaren_720s_gt3_evo": {"start_m": 1290, "start_s": 24.395, "apex_m": 1450, "min_kmh": 201}
+        }
+      },
+      {
+        "number": "4", "name": "Variante della Roggia (1st part)", "direction": "left",
+        "reference": {
+          "mclaren_720s_gt3_evo": {"start_m": 1893, "start_s": 33.659, "brake_m": 1993, "brake_kmh": 261, "apex_m": 2144, "min_kmh": 86, "throttle_m": 2158}
+        }
+      },
+      {
+        "number": "5", "name": "Variante della Roggia (2nd part)", "direction": "right",
+        "reference": {
+          "mclaren_720s_gt3_evo": {"start_m": 2168, "start_s": 39.409, "apex_m": 2184, "min_kmh": 98}
+        }
+      },
+      {
+        "number": "6", "name": "Lesmo 1", "direction": "right",
+        "reference": {
+          "mclaren_720s_gt3_evo": {"start_m": 2348, "start_s": 44.132, "brake_m": 2448, "brake_kmh": 198, "apex_m": 2544, "min_kmh": 135, "throttle_m": 2582}
+        }
+      },
+      {
+        "number": "7", "name": "Lesmo 2", "direction": "right",
+        "reference": {
+          "mclaren_720s_gt3_evo": {"start_m": 2691, "start_s": 51.588, "brake_m": 2791, "brake_kmh": 201, "apex_m": 2880, "min_kmh": 132, "throttle_m": 2882}
+        }
+      },
+      {
+        "number": "8", "name": "Variante Ascari (1st part)", "direction": "left",
+        "reference": {
+          "mclaren_720s_gt3_evo": {"start_m": 3714, "start_s": 69.466, "brake_m": 3814, "brake_kmh": 268, "apex_m": 3944, "min_kmh": 144, "throttle_m": 3995}
+        }
+      },
+      {
+        "number": "9", "name": "Variante Ascari (2nd part)", "direction": "right",
+        "reference": {
+          "mclaren_720s_gt3_evo": {"start_m": 4012, "start_s": 74.83, "apex_m": 4052, "min_kmh": 155}
+        }
+      },
+      {
+        "number": "10", "name": "Variante Ascari (3rd part)", "direction": "left",
+        "reference": {
+          "mclaren_720s_gt3_evo": {"start_m": 4118, "start_s": 77.135, "apex_m": 4134, "min_kmh": 175}
+        }
+      },
+      {
+        "number": "11", "name": "Curva Parabolica", "direction": "right",
+        "reference": {
+          "mclaren_720s_gt3_evo": {"start_m": 4919, "start_s": 89.72, "brake_m": 5019, "brake_kmh": 270, "apex_m": 5198, "min_kmh": 132, "throttle_m": 5202}
+        }
+      }
     ]
   },
   {

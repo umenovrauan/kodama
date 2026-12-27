@@ -31,6 +31,9 @@ var columns = slices.Concat(
 	),
 	[]column{
 		boolColumn("invalid", func(f *frame) *bool { return &f.Invalid }),
+		floatColumn("x", 3, func(f *frame) *float64 { return &f.Position.X }),
+		floatColumn("y", 3, func(f *frame) *float64 { return &f.Position.Y }),
+		floatColumn("z", 3, func(f *frame) *float64 { return &f.Position.Z }),
 		floatColumn("fuel", 2, func(f *frame) *float64 { return &f.Fuel }),
 		floatColumn("brake_bias", 4, func(f *frame) *float64 { return &f.BrakeBias }),
 		floatColumn("tc", 3, func(f *frame) *float64 { return &f.TC }),

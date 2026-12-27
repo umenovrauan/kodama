@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/umenovrauan/kodama/internal/analysis"
 	"github.com/umenovrauan/kodama/internal/lap"
 	"github.com/umenovrauan/kodama/internal/telemetry"
 	"github.com/umenovrauan/kodama/internal/track"
@@ -26,6 +27,7 @@ func main() {
 	fmt.Println("kodama: waiting for ACC... (Ctrl+C to exit)")
 
 	var shown telemetry.Session
+	var tracker *analysis.Tracker
 	for f := range r.Frames() {
 		s, ok := r.Session()
 		if !ok {
@@ -33,12 +35,8 @@ func main() {
 		}
 
 		if s != shown {
-			fmt.Printf("== %s / %s, maxRPM %d, SM %s\n", s.Track, s.Car, s.MaxRPM, s.SMVersion)
-			if t, err := track.Find(s.Track); err != nil {
-				log.Println(err)
-			} else {
-				fmt.Printf("== track: %s, %d corners known\n", t.Name, len(t.Corners))
-			}
+			fmt.Printf("\r== %s / %s, maxRPM %d, SM %s\n", s.Track, s.Car, s.MaxRPM, s.SMVersion)
+			tracker = newTracker(s)
 			shown = s
 		}
 
@@ -46,16 +44,38 @@ func main() {
 		if err != nil {
 			log.Println("save lap:", err)
 		} else if path != "" {
-			fmt.Println("== lap saved:", path)
+			fmt.Printf("\r%-90s\n", "== lap saved: "+path)
 		}
 
-		fmt.Printf("lap %2d pos %.3f %5.1f km/h gas %.2f brake %.2f steer %+.2f gear %2d %v\n",
+		if tracker != nil {
+			if result, ok := tracker.Add(f); ok {
+				fmt.Printf("\r%-90s\n", result)
+			}
+		}
+
+		status := fmt.Sprintf("lap %2d pos %.3f %5.1f km/h gas %.2f brake %.2f steer %+.2f gear %2d %v",
 			f.Lap, f.TrackPos, f.Speed*3.6, f.Throttle, f.Brake, f.Steer, f.Gear,
 			f.LapTime.Round(10*time.Millisecond))
+		fmt.Printf("\r%-90s", status)
 	}
 
 	if err := <-errc; err != nil && !errors.Is(err, context.Canceled) {
 		log.Fatal(err)
 	}
-	fmt.Printf("exit, dropped frames: %d\n", r.Dropped())
+	fmt.Printf("\nexit, dropped frames: %d\n", r.Dropped())
+}
+
+func newTracker(s telemetry.Session) *analysis.Tracker {
+	t, err := track.Find(s.Track)
+	if err != nil {
+		log.Println(err)
+		return nil
+	}
+	tracker, err := analysis.NewTracker(t, s.Car)
+	if err != nil {
+		log.Println(err)
+		return nil
+	}
+	fmt.Printf("== %s, reference lap %.3f s\n", t.Name, tracker.ReferenceLap())
+	return tracker
 }

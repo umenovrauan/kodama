@@ -13,6 +13,10 @@ const (
 
 type Wheels [4]float64
 
+type Point struct {
+	X, Y, Z float64
+}
+
 type Frame struct {
 	At       time.Time
 	TrackPos float64
@@ -24,6 +28,7 @@ type Frame struct {
 	Lap      int
 	LapTime  time.Duration
 	Invalid  bool
+	Position Point
 
 	Fuel      float64
 	BrakeBias float64
