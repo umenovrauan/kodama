@@ -11,6 +11,7 @@ import (
 
 	"github.com/umenovrauan/kodama/internal/lap"
 	"github.com/umenovrauan/kodama/internal/telemetry"
+	"github.com/umenovrauan/kodama/internal/track"
 )
 
 const maxFrameGap = 100 * time.Millisecond
@@ -18,6 +19,8 @@ const maxFrameGap = 100 * time.Millisecond
 const usage = `usage:
   laps show <file.csv>              print lap summary
   laps play [-speed 1] <file.csv>   replay lap (2 = twice as fast, 0 = no delays)
+  laps tracks                       list known tracks
+  laps tracks <id>                  print track corners
 `
 
 func main() {
@@ -32,6 +35,8 @@ func main() {
 		err = show(args)
 	case "play":
 		err = play(args)
+	case "tracks":
+		err = showTracks(args)
 	default:
 		fmt.Fprintf(os.Stderr, "unknown command %q\n\n%s", cmd, usage)
 		os.Exit(2)
@@ -147,6 +152,48 @@ func play(args []string) error {
 		return err
 	}
 	return nil
+}
+
+func showTracks(args []string) error {
+	switch len(args) {
+	case 0:
+		return listTracks()
+	case 1:
+		return showTrack(args[0])
+	default:
+		return errors.New("tracks: at most one track id expected")
+	}
+}
+
+func listTracks() error {
+	tracks, err := track.All()
+	if err != nil {
+		return err
+	}
+	for _, t := range tracks {
+		fmt.Printf("%-16s %6s m  corners %2d  %s\n", t.ID, orUnknown(t.Length), len(t.Corners), t.Name)
+	}
+	return nil
+}
+
+func showTrack(id string) error {
+	t, err := track.Find(id)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("%s, %s m\n", t.Name, orUnknown(t.Length))
+	for _, c := range t.Corners {
+		fmt.Printf("%3s  %-12s %s\n", orUnknown(c.Number), orUnknown(c.Direction), c.Name)
+	}
+	return nil
+}
+
+func orUnknown[T comparable](v T) string {
+	var zero T
+	if v == zero {
+		return "?"
+	}
+	return fmt.Sprint(v)
 }
 
 func printWheels(name string, frames []telemetry.Frame, value func(telemetry.Frame) telemetry.Wheels) {

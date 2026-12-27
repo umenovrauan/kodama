@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"github.com/umenovrauan/kodama/internal/lap"
 	"github.com/umenovrauan/kodama/internal/telemetry"
+	"github.com/umenovrauan/kodama/internal/track"
 	"log"
 	"os"
 	"os/signal"
@@ -33,6 +34,11 @@ func main() {
 
 		if s != shown {
 			fmt.Printf("== %s / %s, maxRPM %d, SM %s\n", s.Track, s.Car, s.MaxRPM, s.SMVersion)
+			if t, err := track.Find(s.Track); err != nil {
+				log.Println(err)
+			} else {
+				fmt.Printf("== track: %s, %d corners known\n", t.Name, len(t.Corners))
+			}
 			shown = s
 		}
 
