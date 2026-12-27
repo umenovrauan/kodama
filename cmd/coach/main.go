@@ -22,7 +22,7 @@ func main() {
 
 	rec := lap.NewRecorder("laps")
 
-	fmt.Println("kodama: жду ACC… (Ctrl+C — выход)")
+	fmt.Println("kodama: waiting for ACC... (Ctrl+C to exit)")
 
 	var shown telemetry.Session
 	for f := range r.Frames() {
@@ -38,9 +38,9 @@ func main() {
 
 		path, err := rec.Add(f, s)
 		if err != nil {
-			log.Println("запись круга:", err)
+			log.Println("save lap:", err)
 		} else if path != "" {
-			fmt.Println("== круг сохранён:", path)
+			fmt.Println("== lap saved:", path)
 		}
 
 		fmt.Printf("lap %2d pos %.3f %5.1f km/h gas %.2f brake %.2f steer %+.2f gear %2d %v\n",
@@ -51,5 +51,5 @@ func main() {
 	if err := <-errc; err != nil && !errors.Is(err, context.Canceled) {
 		log.Fatal(err)
 	}
-	fmt.Printf("выход, выброшено кадров: %d\n", r.Dropped())
+	fmt.Printf("exit, dropped frames: %d\n", r.Dropped())
 }

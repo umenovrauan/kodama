@@ -69,9 +69,8 @@ func (r *Recorder) save() (string, error) {
 
 	var lapTime time.Duration
 	for _, f := range r.frames {
-		if f.LapTime > lapTime {
-			lapTime = max(lapTime, f.LapTime)
-		}
+		lapTime = max(lapTime, f.LapTime)
+	}
 
 	dir := filepath.Join(r.dir, safeName(r.session.Track), safeName(r.session.Car))
 	if err := os.MkdirAll(dir, 0o755); err != nil {

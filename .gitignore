@@ -17,6 +17,7 @@ profile.cov
 
 # Recorded laps
 /laps/
+testdata/
 
 # Go workspace file
 go.work

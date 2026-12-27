@@ -1,3 +1,151 @@
 package main
 
-func main() {}
+import (
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"os"
+	"os/signal"
+	"time"
+
+	"github.com/umenovrauan/kodama/internal/lap"
+	"github.com/umenovrauan/kodama/internal/telemetry"
+)
+
+const maxFrameGap = 100 * time.Millisecond
+
+const usage = `usage:
+  laps show <file.csv>              print lap summary
+  laps play [-speed 1] <file.csv>   replay lap (2 = twice as fast, 0 = no delays)
+`
+
+func main() {
+	if len(os.Args) < 2 {
+		fmt.Fprint(os.Stderr, usage)
+		os.Exit(2)
+	}
+
+	var err error
+	switch cmd, args := os.Args[1], os.Args[2:]; cmd {
+	case "show":
+		err = show(args)
+	case "play":
+		err = play(args)
+	default:
+		fmt.Fprintf(os.Stderr, "unknown command %q\n\n%s", cmd, usage)
+		os.Exit(2)
+	}
+
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "laps:", err)
+		os.Exit(1)
+	}
+}
+
+func show(args []string) error {
+	if len(args) != 1 {
+		return errors.New("show: exactly one file expected")
+	}
+	frames, err := lap.ReadFile(args[0])
+	if err != nil {
+		return err
+	}
+	if len(frames) < 2 {
+		return errors.New("show: not enough frames in file")
+	}
+
+	first, last := frames[0], frames[len(frames)-1]
+	lapTime := first.LapTime
+	slowest, fastest := first, first
+	minGear, maxGear := first.Gear, first.Gear
+	backJumps, gaps := 0, 0
+	var longestGap time.Duration
+
+	for i, f := range frames[1:] {
+		prev := frames[i]
+
+		lapTime = max(lapTime, f.LapTime)
+		minGear, maxGear = min(minGear, f.Gear), max(maxGear, f.Gear)
+		if f.Speed < slowest.Speed {
+			slowest = f
+		}
+		if f.Speed > fastest.Speed {
+			fastest = f
+		}
+
+		wrap := prev.TrackPos > 0.9 && f.TrackPos < 0.1
+		if f.TrackPos < prev.TrackPos-0.01 && !wrap {
+			backJumps++
+		}
+		if gap := f.At.Sub(prev.At); gap > maxFrameGap {
+			gaps++
+			longestGap = max(longestGap, gap)
+		}
+	}
+
+	duration := last.At.Sub(first.At)
+	rate := float64(len(frames)-1) / duration.Seconds()
+
+	fmt.Printf("file:      %s\n", args[0])
+	fmt.Printf("lap:       %d\n", first.Lap)
+	fmt.Printf("lap time:  %s\n", formatLapTime(lapTime))
+	fmt.Printf("recorded:  %s, %d frames (%.1f Hz)\n", formatLapTime(duration), len(frames), rate)
+	fmt.Printf("position:  %.3f -> %.3f\n", first.TrackPos, last.TrackPos)
+	fmt.Printf("min speed: %.0f km/h at pos %.3f\n", slowest.Speed*3.6, slowest.TrackPos)
+	fmt.Printf("max speed: %.0f km/h at pos %.3f\n", fastest.Speed*3.6, fastest.TrackPos)
+	fmt.Printf("gears:     %d..%d\n", minGear, maxGear)
+
+	if backJumps > 0 {
+		fmt.Printf("warning: position jumped back %d times (teleport or restart?)\n", backJumps)
+	}
+	if gaps > 0 {
+		fmt.Printf("warning: %d gaps longer than %v, longest %v (pause?)\n", gaps, maxFrameGap, longestGap)
+	}
+	return nil
+}
+
+func play(args []string) error {
+	fs := flag.NewFlagSet("play", flag.ExitOnError)
+	speed := fs.Float64("speed", 1, "playback speed: 1 = real time, 2 = twice as fast, 0 = no delays")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if fs.NArg() != 1 {
+		return errors.New("play: exactly one file expected, flags go before the file")
+	}
+
+	frames, err := lap.ReadFile(fs.Arg(0))
+	if err != nil {
+		return err
+	}
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+
+	p := lap.NewReplay(frames, *speed)
+	errc := make(chan error, 1)
+	go func() { errc <- p.Run(ctx) }()
+
+	for f := range p.Frames() {
+		printFrame(f)
+	}
+
+	if err := <-errc; err != nil && !errors.Is(err, context.Canceled) {
+		return err
+	}
+	return nil
+}
+
+func printFrame(f telemetry.Frame) {
+	fmt.Printf("lap %2d pos %.3f %5.1f km/h gas %.2f brake %.2f steer %+.2f gear %2d %v\n",
+		f.Lap, f.TrackPos, f.Speed*3.6, f.Throttle, f.Brake, f.Steer, f.Gear,
+		f.LapTime.Round(10*time.Millisecond))
+}
+
+func formatLapTime(d time.Duration) string {
+	m := d / time.Minute
+	s := d % time.Minute / time.Second
+	ms := d % time.Second / time.Millisecond
+	return fmt.Sprintf("%d:%02d.%03d", m, s, ms)
+}
