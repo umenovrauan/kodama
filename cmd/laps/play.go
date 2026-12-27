@@ -22,7 +22,7 @@ func play(args []string) error {
 	lang := fs.String("voice", "", "say hints in this language, e.g. ru")
 	personaName := fs.String("persona", "", "folder name in personas (default: the first one)")
 	showOverlay := fs.Bool("overlay", false, "show the assistant")
-	corner := fs.String("corner", "", "overlay corner: top-left, top-right, bottom-left, bottom-right (default: where you dragged it, or bottom-right)")
+	corner := fs.String("corner", "", "overlay corner: top-left, top-right, bottom-left, bottom-right (default: where you dragged it, or bottom-left)")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -68,18 +68,15 @@ func playWithHints(ctx context.Context, stop context.CancelFunc, args []string, 
 		return err
 	}
 
-	var voice *persona.Voice
-	if opts.lang != "" {
-		if voice, err = persona.NewVoice(opts.persona, opts.lang); err != nil {
-			return err
-		}
+	voice, err := persona.NewVoice(opts.persona, opts.lang)
+	if err != nil {
+		return err
 	}
 	var screen *overlay.Overlay
 	if opts.overlay {
 		screen, err = overlay.New(overlay.Config{
-			AvatarPath: persona.AvatarPath(opts.persona),
-			Corner:     opts.corner,
-			Level:      voice.Level,
+			Corner: opts.corner,
+			Voice:  voice,
 		})
 		if err != nil {
 			return err

@@ -46,7 +46,7 @@ func (h Hint) Text() string {
 	case BrakeEarlier:
 		return "brake earlier"
 	case MoreSpeed:
-		return fmt.Sprintf("carry more speed, %.0f km/h", h.Ref.MinKmh)
+		return fmt.Sprintf("more speed, %.0f km/h", h.Ref.MinKmh)
 	case EarlierThrottle:
 		return "full throttle earlier"
 	default:

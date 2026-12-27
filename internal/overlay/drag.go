@@ -1,29 +1,22 @@
 package overlay
 
 import (
-	"encoding/json"
 	"image"
 	"log"
-	"os"
-	"path/filepath"
 	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
+
+	"github.com/umenovrauan/kodama/internal/settings"
 )
 
-const defaultCorner = "bottom-right"
-
-// savedPosition is where the avatar was dropped: its left side and the top of the window.
-type savedPosition struct {
-	X int `json:"x"`
-	Y int `json:"y"`
-}
+const defaultCorner = "bottom-left"
 
 func (o *Overlay) place() {
 	screenW, screenH := ebiten.Monitor().Size()
 	if o.cfg.Corner == "" {
-		if saved, ok := loadPosition(); ok {
+		if saved := settings.Load().Avatar; saved != nil {
 			o.settle(saved.X, saved.Y, screenW, screenH)
 			return
 		}
@@ -42,24 +35,17 @@ func (o *Overlay) corner() string {
 	return o.cfg.Corner
 }
 
-// settle keeps the avatar on the screen and turns the text panel towards its middle.
-func (o *Overlay) settle(avatarX, y, screenW, screenH int) savedPosition {
+func (o *Overlay) settle(avatarX, y, screenW, screenH int) settings.Position {
 	avatarW := int(o.avatarWidth())
 	avatarX = max(0, min(avatarX, screenW-avatarW))
 	y = max(0, min(y, screenH-windowHeight))
 
 	o.right = avatarX+avatarW/2 > screenW/2
 	ebiten.SetWindowPosition(avatarX-o.avatarX(), y)
-	return savedPosition{X: avatarX, Y: y}
+	return settings.Position{X: avatarX, Y: y}
 }
 
-// drag moves the window while the avatar is held with the left button. Clicks outside
-// the avatar go to the game.
-func (o *Overlay) drag() {
-	scale := ebiten.Monitor().DeviceScaleFactor()
-	cursorX, cursorY := ebiten.CursorPosition()
-	cursor := image.Pt(int(float64(cursorX)/scale), int(float64(cursorY)/scale))
-
+func (o *Overlay) drag(cursor image.Point) {
 	if !o.dragging {
 		over := o.overAvatar(cursor)
 		if over == ebiten.IsWindowMousePassthrough() {
@@ -67,6 +53,9 @@ func (o *Overlay) drag() {
 		}
 		if over && inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) {
 			o.dragging, o.grabbed = true, cursor
+		}
+		if over && inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonRight) {
+			o.openMenu()
 		}
 		return
 	}
@@ -78,9 +67,16 @@ func (o *Overlay) drag() {
 	}
 	o.dragging = false
 	screenW, screenH := ebiten.Monitor().Size()
-	if err := savePosition(o.settle(x+o.avatarX(), y, screenW, screenH)); err != nil {
+	position := o.settle(x+o.avatarX(), y, screenW, screenH)
+	if err := settings.Update(func(s *settings.Settings) { s.Avatar = &position }); err != nil {
 		log.Println("overlay: save position:", err)
 	}
+}
+
+func cursorPosition() image.Point {
+	scale := ebiten.Monitor().DeviceScaleFactor()
+	x, y := ebiten.CursorPosition()
+	return image.Pt(int(float64(x)/scale), int(float64(y)/scale))
 }
 
 func (o *Overlay) cellSize() (w, h float64) {
@@ -94,11 +90,13 @@ func (o *Overlay) zoom(height float64) float64 {
 }
 
 func (o *Overlay) avatarWidth() float64 {
+	if o.sheet == nil {
+		return 0
+	}
 	w, _ := o.cellSize()
 	return w * o.zoom(avatarHeight)
 }
 
-// avatarX is the left side of the avatar inside the window.
 func (o *Overlay) avatarX() int {
 	if o.right {
 		return windowWidth - int(o.avatarWidth())
@@ -106,8 +104,10 @@ func (o *Overlay) avatarX() int {
 	return 0
 }
 
-// overAvatar looks at the first cell: the silhouette is the same in all of them.
 func (o *Overlay) overAvatar(p image.Point) bool {
+	if o.sheet == nil {
+		return false
+	}
 	w, h := o.cellSize()
 	zoom := o.zoom(avatarHeight)
 	x := int(float64(p.X-o.avatarX()) / zoom)
@@ -118,44 +118,4 @@ func (o *Overlay) overAvatar(p image.Point) bool {
 	b := o.sheet.Bounds()
 	_, _, _, alpha := o.sheet.At(b.Min.X+x, b.Min.Y+y).RGBA()
 	return alpha > 0x7fff
-}
-
-func positionFile() (string, error) {
-	dir, err := os.UserConfigDir()
-	if err != nil {
-		return "", err
-	}
-	return filepath.Join(dir, "kodama", "overlay.json"), nil
-}
-
-func loadPosition() (savedPosition, bool) {
-	var p savedPosition
-	path, err := positionFile()
-	if err != nil {
-		return p, false
-	}
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return p, false
-	}
-	if err := json.Unmarshal(data, &p); err != nil {
-		log.Printf("overlay: %s: %v", path, err)
-		return p, false
-	}
-	return p, true
-}
-
-func savePosition(p savedPosition) error {
-	path, err := positionFile()
-	if err != nil {
-		return err
-	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		return err
-	}
-	data, err := json.Marshal(p)
-	if err != nil {
-		return err
-	}
-	return os.WriteFile(path, data, 0o644)
 }

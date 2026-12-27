@@ -3,7 +3,6 @@ package overlay
 import (
 	"bytes"
 	"context"
-	_ "embed"
 	"fmt"
 	"image"
 	_ "image/png"
@@ -25,13 +24,17 @@ const (
 	resultTime = 8 * time.Second
 )
 
-//go:embed default.png
-var defaultAvatar []byte
-
 type Config struct {
-	AvatarPath string
-	Corner     string // empty: where the avatar was dropped last time
-	Level      func() (level float64, speaking bool)
+	Corner string
+	Voice  Voice
+}
+
+type Voice interface {
+	Level() (level float64, speaking bool)
+	AvatarPath() string
+	Current() string
+	Choices() []string
+	Choose(name string) error
 }
 
 type Overlay struct {
@@ -46,6 +49,7 @@ type Overlay struct {
 	right    bool
 	dragging bool
 	grabbed  image.Point
+	menu     []string
 
 	mu     sync.Mutex
 	hint   message
@@ -65,25 +69,35 @@ func New(cfg Config) (*Overlay, error) {
 		}
 	}
 
-	data := defaultAvatar
-	if cfg.AvatarPath != "" {
-		var err error
-		if data, err = os.ReadFile(cfg.AvatarPath); err != nil {
-			return nil, fmt.Errorf("overlay: %w", err)
-		}
-	}
-	sheet, _, err := image.Decode(bytes.NewReader(data))
+	sheet, err := readSheet(cfg.Voice.AvatarPath())
 	if err != nil {
-		return nil, fmt.Errorf("overlay: read avatar %s: %w", cfg.AvatarPath, err)
-	}
-	if b := sheet.Bounds(); b.Dx() < sheetColumns || b.Dy() < sheetRows {
-		return nil, fmt.Errorf("overlay: avatar %s is too small", cfg.AvatarPath)
+		return nil, err
 	}
 	font, err := text.NewGoTextFaceSource(bytes.NewReader(gomedium.TTF))
 	if err != nil {
 		return nil, fmt.Errorf("overlay: %w", err)
 	}
 	return &Overlay{cfg: cfg, sheet: sheet, font: font}, nil
+}
+
+func readSheet(path string) (image.Image, error) {
+	if path == "" {
+		return nil, nil
+	}
+	file, err := os.Open(path)
+	if err != nil {
+		return nil, fmt.Errorf("overlay: %w", err)
+	}
+	defer file.Close()
+
+	sheet, _, err := image.Decode(file)
+	if err != nil {
+		return nil, fmt.Errorf("overlay: read avatar %s: %w", path, err)
+	}
+	if b := sheet.Bounds(); b.Dx() < sheetColumns || b.Dy() < sheetRows {
+		return nil, fmt.Errorf("overlay: avatar %s is too small", path)
+	}
+	return sheet, nil
 }
 
 func (o *Overlay) ShowHint(title, text string) {
@@ -122,14 +136,15 @@ func Run(ctx context.Context, stop context.CancelFunc, o *Overlay, work func() e
 	ebiten.SetWindowFloating(true)
 	ebiten.SetWindowMousePassthrough(true)
 	ebiten.SetRunnableOnUnfocused(true)
-	ebiten.SetTPS(ebiten.SyncWithFPS) // one cursor reading per update, or dragging shakes
+	ebiten.SetTPS(ebiten.SyncWithFPS)
 	err := ebiten.RunGameWithOptions(o, &ebiten.RunGameOptions{
 		InitUnfocused:     true,
 		ScreenTransparent: true,
-		SkipTaskbar:       true,
 	})
 	if err != nil {
 		log.Println("overlay:", err)
+	} else {
+		stop()
 	}
 	return <-done
 }

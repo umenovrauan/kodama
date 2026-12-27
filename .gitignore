@@ -19,9 +19,13 @@ profile.cov
 /laps/
 testdata/
 
-# Personas are local, only the guide is shared
+# Your own personas are local, only the default ones are shared
 /personas/*
 !/personas/README.md
+!/personas/amber/
+!/personas/hana/
+!/personas/saule/
+!/personas/vera/
 
 # Go workspace file
 go.work

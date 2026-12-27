@@ -11,15 +11,15 @@ type pageStatic struct {
 	PlayerSurname       [33]uint16
 	PlayerNick          [33]uint16
 	SectorCount         int32
-	_                   float32 // Unused maxTorque
-	_                   float32 // Unused maxPower
+	_                   float32
+	_                   float32
 	MaxRpm              int32
 	MaxFuel             float32
-	_                   [4]float32 // Unused suspensionMaxTravel
-	_                   [4]float32 // Unused tyreRadius
-	_                   float32    // Unused maxTurboBoost
-	_                   float32    // Unused deprecated_1
-	_                   float32    // Unused deprecated_2
+	_                   [4]float32
+	_                   [4]float32
+	_                   float32
+	_                   float32
+	_                   float32
 	PenaltiesEnabled    int32
 	AidFuelRate         float32
 	AidTireRate         float32
@@ -28,19 +28,19 @@ type pageStatic struct {
 	AidStability        float32
 	AidAutoClutch       int32
 	AidAutoBlip         int32
-	_                   int32      // Unused hasDRS
-	_                   int32      // Unused hasERS
-	_                   int32      // Unused hasKERS
-	_                   float32    // Unused kersMaxJ
-	_                   int32      // Unused engineBrakeSettingCount
-	_                   int32      // Unused ersPowerControllerCount
-	_                   float32    // Unused traclSpLineLenght
-	_                   [33]uint16 // Unused trackConfiguration
-	_                   float32    // Unused ersMaxJ
-	_                   int32      // Unused isTimedRace
-	_                   int32      // Unused hasExtraLap
-	_                   [33]uint16 // Unused carSkin
-	_                   int32      // Unused reverseGridPositions
+	_                   int32
+	_                   int32
+	_                   int32
+	_                   float32
+	_                   int32
+	_                   int32
+	_                   float32
+	_                   [33]uint16
+	_                   float32
+	_                   int32
+	_                   int32
+	_                   [33]uint16
+	_                   int32
 	PitWindowStart      int32
 	PitWindowEnd        int32
 	IsOnline            int32
@@ -60,67 +60,67 @@ type pagePhysics struct {
 	Velocity             [3]float32
 	AccG                 [3]float32
 	WheelSlip            [4]float32
-	_                    [4]float32 // Unused wheelload
+	_                    [4]float32
 	WheelPressure        [4]float32
 	WheelAngularSpeed    [4]float32
-	_                    [4]float32 // Unused tyre wear
-	_                    [4]float32 // unused tyredirtylevel
+	_                    [4]float32
+	_                    [4]float32
 	TireCoreTemperature  [4]float32
-	_                    [4]float32 // Unused camberRAD
+	_                    [4]float32
 	SuspensionTravel     [4]float32
-	_                    float32 // Unused drs
+	_                    float32
 	TractionControl      float32
 	Yaw                  float32
 	Pitch                float32
 	Roll                 float32
-	_                    float32 // Unused cgHeight
+	_                    float32
 	CarDamage            [5]float32
-	_                    int32 // Unused number of tyres out
+	_                    int32
 	PitLimiterOn         int32
 	Abs                  float32
-	_                    float32 // Unused Kers charge
-	_                    float32 // Unused Kers Input
+	_                    float32
+	_                    float32
 	AutoShifterOn        int32
-	_                    [2]float32 // Unused ride height
+	_                    [2]float32
 	TurboBoost           float32
-	_                    float32 // Unused ballast
-	_                    float32 // Unused air density
+	_                    float32
+	_                    float32
 	AirTemperature       float32
 	RoadTemperature      float32
 	LocalAngularVelocity [3]float32
 	ForceFeedback        float32
-	_                    float32 // Unused performanceMeter
-	_                    float32 // Unused engineBrake
-	_                    float32 // Unused ersRecoveryLevel
-	_                    float32 // Unused ersPowerLevel
-	_                    int32   // Unused ersHeatCharging
-	_                    int32   // Unused ersIsCharging
-	_                    float32 // Unused kersCurrentKJ
-	_                    int32   // Unused drsAvailable
-	_                    int32   // Unused drsEnabled
+	_                    float32
+	_                    float32
+	_                    float32
+	_                    float32
+	_                    int32
+	_                    int32
+	_                    float32
+	_                    int32
+	_                    int32
 	BrakeTemperature     [4]float32
 	Clutch               float32
-	_                    [4]float32 // Unused tyre tempI
-	_                    [4]float32 // Unused tyre tempM
-	_                    [4]float32 // Unused tyre tempO
+	_                    [4]float32
+	_                    [4]float32
+	_                    [4]float32
 	IsAIControlled       int32
 	TyreContactPoint     [4][3]float32
 	TyreContactNormal    [4][3]float32
 	TyreContactHeading   [4][3]float32
 	BrakeBias            float32
 	LocalVelocity        [3]float32
-	_                    int32      // Unused P2P activated
-	_                    int32      // Unused P2P status
-	_                    int32      // Unused current maxrpm
-	_                    [4]float32 // Unused mz
-	_                    [4]float32 // Unused fx
-	_                    [4]float32 // Unused fy
+	_                    int32
+	_                    int32
+	_                    int32
+	_                    [4]float32
+	_                    [4]float32
+	_                    [4]float32
 	SlipRatio            [4]float32
 	SlipAngle            [4]float32
-	_                    int32      // Unused tcinAction
-	_                    int32      // Unused AbsinAction
-	_                    [4]float32 // Unused suspensionDamage
-	_                    [4]float32 // Unused tyretemp
+	_                    int32
+	_                    int32
+	_                    [4]float32
+	_                    [4]float32
 	WaterTemp            float32
 	BrakePressure        [4]float32
 	FrontBrakeCompound   int32
@@ -156,7 +156,7 @@ type pageGraphics struct {
 	LastSectorTime           int32
 	NumberOfLaps             int32
 	TyreCompound             [33]uint16
-	_                        float32 // Unused replayTimeMultiplayer
+	_                        float32
 	NormalizedCarPosition    float32
 	ActiveCars               int32
 	CarCordinates            [60][3]float32

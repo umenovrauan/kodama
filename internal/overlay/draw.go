@@ -38,14 +38,13 @@ func (o *Overlay) Update() error {
 	if !o.placed {
 		o.place()
 		o.placed = true
-	} else {
-		o.drag()
+	} else if o.menu == nil {
+		o.drag(cursorPosition())
+	} else if o.updateMenu(cursorPosition()) {
+		return ebiten.Termination
 	}
 
-	level, speaking := 0.0, false
-	if o.cfg.Level != nil {
-		level, speaking = o.cfg.Level()
-	}
+	level, speaking := o.cfg.Voice.Level()
 	o.face.update(time.Now(), level, speaking)
 	return nil
 }
@@ -56,11 +55,26 @@ func (o *Overlay) Layout(width, height int) (int, int) {
 }
 
 func (o *Overlay) Draw(screen *ebiten.Image) {
+	scale := float64(screen.Bounds().Dx()) / windowWidth
+	if o.sheet != nil {
+		o.drawAvatar(screen, scale)
+	}
+	if o.menu != nil {
+		o.drawMenu(screen, scale)
+		return
+	}
+
+	panelX := o.avatarWidth()
+	if o.right {
+		panelX = windowWidth - panelX - panelWidth
+	}
+	o.drawPanel(screen, max(panelX, 0), scale)
+}
+
+func (o *Overlay) drawAvatar(screen *ebiten.Image, scale float64) {
 	if o.frames == nil {
 		o.frames = cutSheet(o.sheet)
 	}
-	scale := float64(screen.Bounds().Dx()) / windowWidth
-
 	frame := o.frames[o.face.frame()]
 	w, h := float64(frame.Bounds().Dx()), float64(frame.Bounds().Dy())
 	breath := breathHeight * (1 + math.Sin(float64(time.Now().UnixMilli())/650)) / 2
@@ -73,12 +87,6 @@ func (o *Overlay) Draw(screen *ebiten.Image) {
 	op.GeoM.Scale(zoom*scale, zoom*scale)
 	op.GeoM.Translate(x*scale, (windowHeight-h*zoom)*scale)
 	screen.DrawImage(frame, op)
-
-	panelX := w * zoom
-	if o.right {
-		panelX = windowWidth - w*zoom - panelWidth
-	}
-	o.drawPanel(screen, max(panelX, 0), scale)
 }
 
 type line struct {

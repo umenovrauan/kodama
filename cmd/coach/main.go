@@ -19,10 +19,10 @@ import (
 )
 
 func main() {
-	personaName := flag.String("persona", "", "folder name in personas (default: the first one)")
-	lang := flag.String("lang", "", "voice language folder (default: the first one)")
+	personaName := flag.String("persona", "", "folder name in personas (default: the one chosen in the menu, or the first one)")
+	lang := flag.String("lang", "", "voice language folder (default: the one chosen in the menu, or the first one)")
 	showOverlay := flag.Bool("overlay", true, "show the assistant over the game")
-	corner := flag.String("corner", "", "overlay corner: top-left, top-right, bottom-left, bottom-right (default: where you dragged it, or bottom-right)")
+	corner := flag.String("corner", "", "overlay corner: top-left, top-right, bottom-left, bottom-right (default: where you dragged it, or bottom-left)")
 	flag.Parse()
 
 	voice, err := persona.NewVoice(*personaName, *lang)
@@ -30,15 +30,14 @@ func main() {
 		log.Println(err)
 		fmt.Println("kodama: running without voice")
 	} else {
-		fmt.Printf("kodama: persona %s, language %s\n", voice.Persona, voice.Lang)
+		fmt.Println("kodama: persona", voice.Current())
 	}
 
 	var screen *overlay.Overlay
 	if *showOverlay {
 		screen, err = overlay.New(overlay.Config{
-			AvatarPath: persona.AvatarPath(*personaName),
-			Corner:     *corner,
-			Level:      voice.Level,
+			Corner: *corner,
+			Voice:  voice,
 		})
 		if err != nil {
 			log.Fatal(err)
