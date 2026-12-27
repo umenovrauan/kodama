@@ -65,7 +65,13 @@ func (r *Recorder) append(f telemetry.Frame) {
 }
 
 func (r *Recorder) save() (string, error) {
-	first, last := r.frames[0], r.frames[len(r.frames)-1]
+	first := r.frames[0]
+
+	var lapTime time.Duration
+	for _, f := range r.frames {
+		if f.LapTime > lapTime {
+			lapTime = max(lapTime, f.LapTime)
+		}
 
 	dir := filepath.Join(r.dir, safeName(r.session.Track), safeName(r.session.Car))
 	if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -73,7 +79,7 @@ func (r *Recorder) save() (string, error) {
 	}
 
 	name := fmt.Sprintf("%s_lap%02d_%s.csv",
-		first.At.Format("2006-01-02_150405"), r.lap, formatLapTime(last.LapTime))
+		first.At.Format("2006-01-02_150405"), r.lap, formatLapTime(lapTime))
 	path := filepath.Join(dir, name)
 
 	file, err := os.Create(path)
