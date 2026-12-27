@@ -56,7 +56,7 @@ func show(args []string) error {
 	}
 
 	first, last := frames[0], frames[len(frames)-1]
-	lapTime := first.LapTime
+	finish := lap.Finish(frames)
 	slowest, fastest := first, first
 	minGear, maxGear := first.Gear, first.Gear
 	backJumps, gaps := 0, 0
@@ -65,7 +65,6 @@ func show(args []string) error {
 	for i, f := range frames[1:] {
 		prev := frames[i]
 
-		lapTime = max(lapTime, f.LapTime)
 		minGear, maxGear = min(minGear, f.Gear), max(maxGear, f.Gear)
 		if f.Speed < slowest.Speed {
 			slowest = f
@@ -89,13 +88,26 @@ func show(args []string) error {
 
 	fmt.Printf("file:      %s\n", args[0])
 	fmt.Printf("lap:       %d\n", first.Lap)
-	fmt.Printf("lap time:  %s\n", formatLapTime(lapTime))
+	fmt.Printf("lap time:  %s\n", formatLapTime(finish.LapTime))
 	fmt.Printf("recorded:  %s, %d frames (%.1f Hz)\n", formatLapTime(duration), len(frames), rate)
 	fmt.Printf("position:  %.3f -> %.3f\n", first.TrackPos, last.TrackPos)
 	fmt.Printf("min speed: %.0f km/h at pos %.3f\n", slowest.Speed*3.6, slowest.TrackPos)
 	fmt.Printf("max speed: %.0f km/h at pos %.3f\n", fastest.Speed*3.6, fastest.TrackPos)
 	fmt.Printf("gears:     %d..%d\n", minGear, maxGear)
 
+	if finish.TyreTemp != (telemetry.Wheels{}) {
+		fmt.Printf("setup:     TC %d, TC cut %d, ABS %d, brake bias %.4f, fuel %.1f\n",
+			finish.TCLevel, finish.TCCut, finish.ABSLevel, finish.BrakeBias, finish.Fuel)
+		fmt.Printf("weather:   air %.1f, road %.1f\n", finish.AirTemp, finish.RoadTemp)
+		fmt.Println("average per wheel:")
+		printWheels("tyre temp", frames, func(f telemetry.Frame) telemetry.Wheels { return f.TyreTemp })
+		printWheels("tyre pressure", frames, func(f telemetry.Frame) telemetry.Wheels { return f.TyrePressure })
+		printWheels("brake temp", frames, func(f telemetry.Frame) telemetry.Wheels { return f.BrakeTemp })
+	}
+
+	if finish.Invalid {
+		fmt.Println("warning: lap is invalid")
+	}
 	if backJumps > 0 {
 		fmt.Printf("warning: position jumped back %d times (teleport or restart?)\n", backJumps)
 	}
@@ -135,6 +147,19 @@ func play(args []string) error {
 		return err
 	}
 	return nil
+}
+
+func printWheels(name string, frames []telemetry.Frame, value func(telemetry.Frame) telemetry.Wheels) {
+	var sum telemetry.Wheels
+	for _, f := range frames {
+		for i, v := range value(f) {
+			sum[i] += v
+		}
+	}
+	n := float64(len(frames))
+	fmt.Printf("  %-14s FL %6.1f  FR %6.1f  RL %6.1f  RR %6.1f\n", name,
+		sum[telemetry.FrontLeft]/n, sum[telemetry.FrontRight]/n,
+		sum[telemetry.RearLeft]/n, sum[telemetry.RearRight]/n)
 }
 
 func printFrame(f telemetry.Frame) {

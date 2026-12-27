@@ -16,7 +16,34 @@ func toFrame(p *pagePhysics, g *pageGraphics, at time.Time) Frame {
 		Gear:     int(p.Gear) - 1,
 		Lap:      int(g.CompletedLaps) + 1,
 		LapTime:  time.Duration(g.ICurrentTime) * time.Millisecond,
+		Invalid:  g.IsValidLap == 0,
+
+		Fuel:      float64(p.Fuel),
+		BrakeBias: float64(p.BrakeBias),
+		TC:        float64(p.TractionControl),
+		ABS:       float64(p.Abs),
+		TCLevel:   int(g.TractionControl),
+		TCCut:     int(g.TractionContolCut),
+		ABSLevel:  int(g.Abs),
+		AirTemp:   float64(p.AirTemperature),
+		RoadTemp:  float64(p.RoadTemperature),
+
+		TyreTemp:         toWheels(p.TireCoreTemperature),
+		TyrePressure:     toWheels(p.WheelPressure),
+		BrakeTemp:        toWheels(p.BrakeTemperature),
+		WheelSlip:        toWheels(p.WheelSlip),
+		SlipRatio:        toWheels(p.SlipRatio),
+		SlipAngle:        toWheels(p.SlipAngle),
+		SuspensionTravel: toWheels(p.SuspensionTravel),
 	}
+}
+
+func toWheels(v [4]float32) Wheels {
+	var w Wheels
+	for i, x := range v {
+		w[i] = float64(x)
+	}
+	return w
 }
 
 func toSession(s *pageStatic) Session {

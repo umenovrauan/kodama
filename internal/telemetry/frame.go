@@ -4,6 +4,15 @@ import (
 	"time"
 )
 
+const (
+	FrontLeft = iota
+	FrontRight
+	RearLeft
+	RearRight
+)
+
+type Wheels [4]float64
+
 type Frame struct {
 	At       time.Time
 	TrackPos float64
@@ -14,6 +23,25 @@ type Frame struct {
 	Gear     int
 	Lap      int
 	LapTime  time.Duration
+	Invalid  bool
+
+	Fuel      float64
+	BrakeBias float64
+	TC        float64
+	ABS       float64
+	TCLevel   int
+	TCCut     int
+	ABSLevel  int
+	AirTemp   float64
+	RoadTemp  float64
+
+	TyreTemp         Wheels
+	TyrePressure     Wheels
+	BrakeTemp        Wheels
+	WheelSlip        Wheels
+	SlipRatio        Wheels
+	SlipAngle        Wheels
+	SuspensionTravel Wheels
 }
 
 type Session struct {
