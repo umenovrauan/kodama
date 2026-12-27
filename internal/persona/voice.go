@@ -42,6 +42,25 @@ func NewVoice(name, lang string) (*Voice, error) {
 	}, nil
 }
 
+func AvatarPath(name string) string {
+	name, err := choose(rootDir, name)
+	if err != nil {
+		return ""
+	}
+	path := filepath.Join(rootDir, name, "avatar.png")
+	if _, err := os.Stat(path); err != nil {
+		return ""
+	}
+	return path
+}
+
+func (v *Voice) Level() (level float64, speaking bool) {
+	if v == nil {
+		return 0, false
+	}
+	return v.player.Level()
+}
+
 func choose(dir, want string) (string, error) {
 	entries, err := os.ReadDir(dir)
 	if err != nil {

@@ -36,15 +36,19 @@ func (h Hint) Phrases() []string {
 }
 
 func (h Hint) String() string {
+	return h.Corner.Name + ": " + h.Text()
+}
+
+func (h Hint) Text() string {
 	switch h.Advice {
 	case BrakeLater:
-		return h.Corner.Name + ": brake later"
+		return "brake later"
 	case BrakeEarlier:
-		return h.Corner.Name + ": brake earlier"
+		return "brake earlier"
 	case MoreSpeed:
-		return fmt.Sprintf("%s: carry more speed, %.0f km/h", h.Corner.Name, h.Ref.MinKmh)
+		return fmt.Sprintf("carry more speed, %.0f km/h", h.Ref.MinKmh)
 	case EarlierThrottle:
-		return h.Corner.Name + ": full throttle earlier"
+		return "full throttle earlier"
 	default:
 		return ""
 	}
