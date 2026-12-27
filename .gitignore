@@ -19,6 +19,10 @@ profile.cov
 /laps/
 testdata/
 
+# Personas are local, only the guide is shared
+/personas/*
+!/personas/README.md
+
 # Go workspace file
 go.work
 go.work.sum

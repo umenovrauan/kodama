@@ -12,25 +12,11 @@ import (
 )
 
 func compare(args []string) error {
-	if len(args) != 1 && len(args) != 3 {
-		return errors.New("compare: expected a lap file, or a lap file with track and car")
-	}
-	path := args[0]
-	carDir := filepath.Dir(path)
-	trackID, car := filepath.Base(filepath.Dir(carDir)), filepath.Base(carDir)
-	if len(args) == 3 {
-		trackID, car = args[1], args[2]
-	}
-
-	t, err := track.Find(trackID)
+	tracker, err := loadTracker(args)
 	if err != nil {
 		return err
 	}
-	tracker, err := analysis.NewTracker(t, car)
-	if err != nil {
-		return err
-	}
-	frames, err := lap.ReadFile(path)
+	frames, err := lap.ReadFile(args[0])
 	if err != nil {
 		return err
 	}
@@ -40,13 +26,39 @@ func compare(args []string) error {
 	fmt.Printf("lap %s, reference %s, %+.2f s\n\n",
 		formatLapTime(lapTime), formatLapTime(refTime), (lapTime - refTime).Seconds())
 
+	advisor := analysis.NewAdvisor(tracker)
 	for _, f := range frames {
 		if result, ok := tracker.Add(f); ok {
 			fmt.Println(result)
+			advisor.Learn(result)
 		}
 	}
 	if result, ok := tracker.Finish(); ok {
 		fmt.Println(result)
+		advisor.Learn(result)
+	}
+
+	fmt.Println("\nhints for the next lap:")
+	for _, f := range frames {
+		if hint, ok := advisor.Add(f); ok {
+			fmt.Printf("%s  %s\n", formatLapTime(f.LapTime), hint)
+		}
 	}
 	return nil
+}
+
+func loadTracker(args []string) (*analysis.Tracker, error) {
+	if len(args) != 1 && len(args) != 3 {
+		return nil, errors.New("expected a lap file, or a lap file with track and car")
+	}
+	carDir := filepath.Dir(args[0])
+	trackID, car := filepath.Base(filepath.Dir(carDir)), filepath.Base(carDir)
+	if len(args) == 3 {
+		trackID, car = args[1], args[2]
+	}
+	t, err := track.Find(trackID)
+	if err != nil {
+		return nil, err
+	}
+	return analysis.NewTracker(t, car)
 }

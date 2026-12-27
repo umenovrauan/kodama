@@ -21,6 +21,7 @@ type section struct {
 }
 
 type Tracker struct {
+	trackID  string
 	length   float64
 	refLap   float64
 	sections []section
@@ -29,6 +30,7 @@ type Tracker struct {
 	started bool
 
 	active  bool
+	fullLap bool
 	current int
 	enterS  float64
 	result  Result
@@ -52,7 +54,7 @@ func NewTracker(t track.Track, car string) (*Tracker, error) {
 		}
 		sections = append(sections, section{corner: c, ref: ref, endM: t.Length, endS: refLap})
 	}
-	return &Tracker{length: t.Length, refLap: refLap, sections: sections}, nil
+	return &Tracker{trackID: t.ID, length: t.Length, refLap: refLap, sections: sections}, nil
 }
 
 func (t *Tracker) ReferenceLap() float64 { return t.refLap }
@@ -63,16 +65,17 @@ func (t *Tracker) Add(f telemetry.Frame) (Result, bool) {
 
 	if !started || newLap(prev, f) {
 		result, ok := t.finish(prev.LapTime.Seconds())
-		t.active = false
+		t.active, t.fullLap = false, false
 		if f.TrackPos < maxStepBack && f.LapTime.Seconds() < 1 {
 			t.enter(0, 0)
+			t.fullLap = true
 			t.observe(prev, f)
 		}
 		return result, ok
 	}
 
 	if f.TrackPos < prev.TrackPos-maxStepBack {
-		t.active = false
+		t.active, t.fullLap = false, false
 		return Result{}, false
 	}
 
@@ -114,7 +117,7 @@ func (t *Tracker) crossed(prev, f telemetry.Frame) (next int, at float64, ok boo
 
 func (t *Tracker) enter(i int, at float64) {
 	t.active, t.current, t.enterS = true, i, at
-	t.result = Result{Corner: t.sections[i].corner, Ref: t.sections[i].ref}
+	t.result = Result{Index: i, Corner: t.sections[i].corner, Ref: t.sections[i].ref}
 }
 
 func (t *Tracker) leave(at float64) Result {
@@ -127,7 +130,11 @@ func (t *Tracker) finish(at float64) (Result, bool) {
 	if !t.active || t.current != len(t.sections)-1 {
 		return Result{}, false
 	}
-	return t.leave(at), true
+	result := t.leave(at)
+	if t.fullLap && !t.prev.Invalid {
+		result.LapS = at
+	}
+	return result, true
 }
 
 func (t *Tracker) observe(prev, f telemetry.Frame) {

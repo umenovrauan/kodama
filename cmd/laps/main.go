@@ -9,6 +9,8 @@ import (
 const usage = `usage:
   laps show <file.csv>              print lap summary
   laps play [-speed 1] <file.csv>   replay lap (2 = twice as fast, 0 = no delays)
+  laps play -voice ru <file.csv> [<track> <car>]
+                                    replay lap with voice hints
   laps compare <file.csv>           compare lap with the reference, corner by corner
   laps compare <file.csv> <track> <car>
   laps tracks                       list known tracks

@@ -10,12 +10,14 @@ import (
 const sameSpotM = 5
 
 type Result struct {
+	Index     int
 	Corner    track.Corner
 	Ref       track.Reference
 	LostS     float64
 	BrakeM    float64
 	MinKmh    float64
 	ThrottleM float64
+	LapS      float64
 }
 
 func (r Result) String() string {
